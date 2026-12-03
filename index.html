@@ -309,6 +309,19 @@
       <h2>作ったもの</h2>
       <div class="works">
         <div class="work featured">
+          <h3>⚓ シマトリ戦記（ブラウザで遊べる戦略ゲーム）</h3>
+          <p>海に浮かぶ島々を奪い合う、ターン制の戦略ゲーム（オリジナル作品）。ユニットを動かして攻撃し、歩兵で街を占領して資金を集め、新しいユニットを作って相手の本部を目指す。陸・空・海の19種類のユニット、全50ステージ（最大5か国が戦う総力戦も）、コンピューターの強さはEASY／HARDの2段階。チュートリアル、日本語／英語、ダーク／ライトの画面、スマホ対応、ホーム画面に追加してオフラインでも遊べるPWA。サーバーを使わずフロントエンドだけで動き、Renderで公開中。</p>
+          <ul class="work-tags">
+            <li>Angular 22</li><li>TypeScript</li><li>Signals</li><li>Zoneless</li><li>SVG</li><li>Web Worker</li><li>Web Audio API</li><li>PWA</li><li>Vitest</li><li>Playwright</li><li>多言語対応</li><li>レスポンシブ</li><li>Claude Code</li>
+          </ul>
+          <p class="work-point"><b>工夫した点：</b>ゲームのルールは画面から切り離し、状態を書き換えずに新しい状態を返す関数だけで書いた（取り消しや保存がしやすい）。コンピューターの思考はWeb Workerで動かし、考えている間も画面が固まらないようにした。ステージ6〜50はプログラムで自動生成し、どの国も公平になるよう配置。盤面・ユニットの絵はすべてSVGの図形で描き、BGMと効果音も音声ファイルを使わずWeb Audio APIで波形から作った。</p>
+          <p class="work-point"><b>品質：</b>自動テスト650件以上（ルール・画面・コンピューター同士の対戦）と、本物のブラウザで通しで操作するE2Eテスト（PC・スマホの大きさ）。コンピューター同士を全ステージで戦わせ、必ず決着がつくこと・HARDがEASYに95%以上勝つことをテストで確かめながらバランスを調整。機能追加はテストを先に書いてから実装（テスト駆動）。</p>
+          <div class="work-links">
+            <a class="primary" href="https://shimatori-senki.onrender.com/" target="_blank" rel="noopener">▶ 遊ぶ</a>
+          </div>
+          <p class="work-note">※ ソースコードは非公開です。</p>
+        </div>
+        <div class="work featured">
           <h3>🖨 プリンター管理ダッシュボード</h3>
           <p>架空の会社のプリンターを管理するWebアプリ。フロントエンド（Angular）とバックエンド（Spring Boot）を分け、REST APIで通信。状態の一覧、印刷ジョブの順番待ち（並べ替え・キャンセル）、トナー・用紙の残量（トナー切れ・用紙切れで自動停止）、エラー履歴、スマホ対応。ログイン画面（パスワードはサーバー側で確認。Spring Securityでセッション管理・CSRF対策・続けて間違えたときのロック）を備え、ポップアップのシステム設定から、プリンターの登録・編集・削除、日本語／英語の切り替え、画面の更新間隔の変更ができる。印刷の進行や紙詰まりはサーバー側のシミュレーションで再現。Dockerで画面とAPIを1つのアプリにまとめ、Renderで公開中。</p>
           <ul class="work-tags">
