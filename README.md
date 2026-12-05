@@ -1,6 +1,6 @@
-# KOJ の自己紹介ページ
+# こじゃ の自己紹介ページ
 
-Web エンジニア（Angular / TypeScript）KOJ の自己紹介ページです。GitHub Pages で公開しています。
+Web エンジニア（Angular / TypeScript）こじゃ の自己紹介ページです。GitHub Pages で公開しています。
 
 **▶ https://k-claude-art.github.io/**
 

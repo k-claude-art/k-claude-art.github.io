@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>自己紹介 | KOJ</title>
+<title>自己紹介 | こじゃ</title>
 <style>
   :root {
     --text: #1e293b;
@@ -46,6 +46,7 @@
     font-size: 44px; font-weight: bold; margin: 0 auto 18px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
   }
+  .avatar svg { width: 72px; height: 72px; }
   .hero h1 { margin: 0; font-size: 34px; letter-spacing: 0.08em; }
   .hero .role {
     display: inline-block; margin-top: 10px;
@@ -174,10 +175,28 @@
 </head>
 <body>
   <div class="hero">
-    <div class="avatar">K</div>
-    <h1>KOJ</h1>
-    <div class="role">Webエンジニア（Angular / TypeScript）</div>
-    <p class="catch">使いやすさにこだわったWebアプリを、チームと一緒に作っています。</p>
+    <div class="avatar">
+      <!-- Web とスマホアプリ：画面・スマホ・コードの記号 -->
+      <svg viewBox="0 0 72 72" role="img" aria-label="Webとスマホアプリのアイコン">
+        <defs>
+          <linearGradient id="av-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563eb"/>
+            <stop offset="1" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="12" width="50" height="34" rx="5" fill="url(#av-grad)"/>
+        <rect x="8" y="16" width="42" height="26" rx="2" fill="#fff"/>
+        <path d="M22 23 l-6 6 6 6 M36 23 l6 6 -6 6 M31 21 l-4 16" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="22" y="46" width="14" height="5" fill="#94a3b8"/>
+        <rect x="15" y="51" width="28" height="4" rx="2" fill="#94a3b8"/>
+        <rect x="46" y="28" width="22" height="36" rx="5" fill="#f97316" stroke="#fff" stroke-width="3"/>
+        <rect x="50" y="33" width="14" height="22" rx="1.5" fill="#fff"/>
+        <circle cx="57" cy="59.5" r="1.8" fill="#fff"/>
+      </svg>
+    </div>
+    <h1>こじゃ</h1>
+    <div class="role">Web・アプリエンジニア（AIと一緒に開発）</div>
+    <p class="catch">Claude Codeと組んで、使いやすさにこだわったWebアプリとスマホアプリを作っています。</p>
   </div>
 
   <div class="wrap">
@@ -189,8 +208,9 @@
 
     <section>
       <h2>自己紹介</h2>
-      <p>Angularを使ったWebアプリ開発に約5年携わっています。主にバックエンドとのAPI連携、PC・スマホ・タブレットに対応したレスポンシブデザイン、使いやすさにこだわったインタラクティブなUIづくりを担当しています。</p>
-      <p>現在の案件では3〜6人のチームで開発しており、技術的な問題が起きたときに素早く原因を見つけて解決する役回りを任されることが多いです。新しく参画したメンバーへのコーディング指導や、コードレビュー・ペアプロでの知見共有を通じて、チーム全体で品質を上げていくことを大切にしています。以前の案件では、チームのスケジュール管理も担当しました。</p>
+      <p>SEとして約7年、そのうち約5年はAngularを使った業務のWebアプリ開発に携わってきました。バックエンドとのAPI連携、PC・スマホ・タブレットに対応した画面、使いやすさにこだわったUIづくりを担当しています。</p>
+      <p>今はClaude Code（AIのコーディングアシスタント）と一緒に開発しています。AIと組むと、言語やフレームワークの違いはほとんど壁になりません。実際に、ブラウザで遊べるゲーム、Spring Bootのサーバーを持つWebアプリ、iPhone・Androidのアプリまで作り、ストアへの申請まで進めました。そのぶん自分の仕事は「何を作るかを決める」「仕様を言葉にして伝える」「テストで品質を確かめる」「できたものを触って直す」ことに移っています。開発のルールをCLAUDE.mdにまとめ、先にテストを書いてから作るやり方で、AIが書いたコードでも品質を保てるようにしています。</p>
+      <p>業務の案件では3〜6人のチームで開発しており、技術的な問題が起きたときに素早く原因を見つけて解決する役回りを任されることが多いです。新しく参画したメンバーへのコーディング指導や、コードレビュー・ペアプロでの知見共有を通じて、チーム全体で品質を上げていくことを大切にしています。以前の案件では、チームのスケジュール管理も担当しました。</p>
     </section>
 
     <section>
@@ -217,31 +237,45 @@
     <section>
       <h2>スキル</h2>
       <div class="skill-group">
-        <h3>得意な技術</h3>
+        <h3>AIと進める開発</h3>
         <ul class="tags">
-          <li>Angular</li>
-          <li>TypeScript</li>
-          <li>HTML</li>
-          <li>SCSS</li>
-          <li>レスポンシブデザイン</li>
-          <li>API連携</li>
+          <li>作るものを決めて仕様を言葉にする</li>
+          <li>テストを先に書く（テスト駆動）</li>
+          <li>開発ルールをCLAUDE.mdで共有</li>
+          <li>AIが書いたコードのレビュー</li>
+          <li>実機・ブラウザでの動作確認</li>
+          <li>使いやすさの調整（PC・スマホ）</li>
         </ul>
       </div>
       <div class="skill-group">
-        <h3>経験のある技術</h3>
+        <h3>作れるもの</h3>
+        <ul class="tags">
+          <li>Webアプリ（画面）</li>
+          <li>サーバー・REST API</li>
+          <li>スマホアプリ（iOS・Android）</li>
+          <li>ブラウザゲーム</li>
+          <li>公開・ストア申請まで</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <h3>経験のある技術・道具</h3>
         <ul class="tags sub">
+          <li>Claude Code</li>
+          <li>Angular</li>
+          <li>TypeScript</li>
           <li>JavaScript</li>
-          <li>CSS</li>
-          <li>C#</li>
-          <li>XAML</li>
-          <li>Java</li>
-          <li>Spring Boot</li>
+          <li>HTML / CSS / SCSS</li>
+          <li>Java / Spring Boot</li>
+          <li>C# / XAML</li>
+          <li>Capacitor</li>
           <li>PHP</li>
-          <li>MQL</li>
-          <li>VBA</li>
           <li>MySQL</li>
           <li>WordPress</li>
-          <li>Claude Code</li>
+          <li>Docker</li>
+          <li>Git / GitHub</li>
+          <li>Vitest / Playwright</li>
+          <li>MQL</li>
+          <li>VBA</li>
         </ul>
       </div>
     </section>
@@ -347,7 +381,7 @@
       </div>
     </section>
 
-    <footer>© KOJ</footer>
+    <footer>© こじゃ</footer>
   </div>
 </body>
 </html>
