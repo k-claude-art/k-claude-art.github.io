@@ -312,8 +312,9 @@
           <h3>⚓ シマトリ戦記（ブラウザで遊べる戦略ゲーム）</h3>
           <p>海に浮かぶ島々を奪い合う、ターン制の戦略ゲーム（オリジナル作品）。ユニットを動かして攻撃し、歩兵で街を占領して資金を集め、新しいユニットを作って相手の本部を目指す。陸・空・海の19種類のユニット、全50ステージ（最大5か国が戦う総力戦も）、コンピューターの強さはEASY／HARDの2段階。チュートリアル、日本語／英語、ダーク／ライトの画面、スマホ対応、ホーム画面に追加してオフラインでも遊べるPWA。サーバーを使わずフロントエンドだけで動き、Renderで公開中。</p>
           <ul class="work-tags">
-            <li>Angular 22</li><li>TypeScript</li><li>Signals</li><li>Zoneless</li><li>SVG</li><li>Web Worker</li><li>Web Audio API</li><li>PWA</li><li>Vitest</li><li>Playwright</li><li>多言語対応</li><li>レスポンシブ</li><li>Claude Code</li>
+            <li>Angular 22</li><li>TypeScript</li><li>Signals</li><li>Zoneless</li><li>SVG</li><li>Web Worker</li><li>Web Audio API</li><li>PWA</li><li>Capacitor</li><li>iOS</li><li>Android</li><li>Codemagic</li><li>Vitest</li><li>Playwright</li><li>多言語対応</li><li>レスポンシブ</li><li>Claude Code</li>
           </ul>
+          <p class="work-point"><b>スマホアプリ化（iOS・Android）：</b>同じWeb版をCapacitorでiPhone・Androidのアプリにした。iPhone版は、Macを持っていないためクラウドのMac（Codemagic）でビルド・署名し、TestFlightで実機の動作を確認。ノッチや画面下のバーに重ならない表示も調整した。Android版は署名したApp Bundleを作り、Google Playの内部テストで実機の動作を確認（戻るボタンの動きもアプリ用に実装）。ストアの掲載文（日本語・英語）・スクリーンショット・プライバシーポリシーを用意し、App StoreとGoogle Playに申請（2026年12月、審査中）。</p>
           <p class="work-point"><b>工夫した点：</b>ゲームのルールは画面から切り離し、状態を書き換えずに新しい状態を返す関数だけで書いた（取り消しや保存がしやすい）。コンピューターの思考はWeb Workerで動かし、考えている間も画面が固まらないようにした。ステージ6〜50はプログラムで自動生成し、どの国も公平になるよう配置。盤面・ユニットの絵はすべてSVGの図形で描き、BGMと効果音も音声ファイルを使わずWeb Audio APIで波形から作った。</p>
           <p class="work-point"><b>品質：</b>自動テスト650件以上（ルール・画面・コンピューター同士の対戦）と、本物のブラウザで通しで操作するE2Eテスト（PC・スマホの大きさ）。コンピューター同士を全ステージで戦わせ、必ず決着がつくこと・HARDがEASYに95%以上勝つことをテストで確かめながらバランスを調整。機能追加はテストを先に書いてから実装（テスト駆動）。</p>
           <div class="work-links">
