@@ -164,6 +164,13 @@
   .work-links a.secondary { background: #fff; color: var(--blue); }
   .work-links a.store-badge { padding: 0; border: none; border-radius: 0; }
   .work-links a.store-badge img { display: block; height: 44px; width: auto; }
+  .work-links .store-badge.soon { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+  .work-links .store-badge.soon img { display: block; height: 44px; width: auto; }
+  .work-links .soon-label {
+    font-size: 11px; font-weight: bold; color: var(--muted); background: #fff;
+    border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+  }
+  .work .work-note + .work-note { margin-top: 2px; }
   .work-links a:hover { opacity: .85; }
   .work .work-note { font-size: 12px; margin-top: 8px; }
 
@@ -356,8 +363,10 @@
           <div class="work-links">
             <a class="primary" href="https://shimatori-senki.onrender.com/" target="_blank" rel="noopener">▶ 遊ぶ</a>
             <a class="store-badge" href="https://apps.apple.com/jp/app/id6842808084" target="_blank" rel="noopener"><img src="app-store-badge-ja.svg" alt="App Storeからダウンロード" width="120" height="44"></a>
+            <span class="store-badge soon"><img src="google-play-badge-ja.png" alt="Google Play（近日公開）" width="114" height="44"><span class="soon-label">近日公開</span></span>
           </div>
-          <p class="work-note">※ ソースコードは非公開です。</p>
+          <p class="work-note">※ ソースコードは非公開です。Google Play版はテスト中のため、公開後にリンクします。</p>
+          <p class="work-note">Google Play および Google Play ロゴは Google LLC の商標です。</p>
         </div>
         <div class="work featured">
           <h3>🖨 プリンター管理ダッシュボード</h3>
