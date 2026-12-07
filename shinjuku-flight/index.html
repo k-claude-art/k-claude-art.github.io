@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空撮フライト（3Dの街を飛ぶ） | こじゃ</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#c9d4df;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;color:#fff}
+  canvas{display:block}
+  #fx{position:fixed;inset:0;pointer-events:none}
+  #hud{position:fixed;left:20px;bottom:34px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+  #hud .big{font-size:34px;font-weight:700}
+  #hud .lbl{font-size:13px;opacity:.9}
+  #hud .row{display:flex;gap:28px}
+  #credit{position:fixed;right:10px;bottom:6px;max-width:70vw;text-align:right;font-size:11px;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+  #credit b{font-size:13px}
+  #warn{position:fixed;top:18px;left:50%;transform:translateX(-50%);font-weight:700;font-size:15px;padding:6px 14px;border-radius:6px;background:rgba(200,30,30,.75);opacity:0;pointer-events:none}
+  #load{position:fixed;top:16px;right:16px;font-size:12px;background:rgba(0,0,0,.35);padding:4px 10px;border-radius:6px;pointer-events:none}
+  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,30,45,.45);backdrop-filter:blur(3px);overflow:auto}
+  #menu .card{background:rgba(15,20,30,.88);padding:26px 32px;border-radius:14px;max-width:460px;line-height:1.65;margin:16px}
+  #menu h1{margin:0 0 4px;font-size:26px}
+  #menu p{margin:0 0 12px;opacity:.88;font-size:14px}
+  #menu label{font-size:13px;opacity:.9}
+  #menu input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #4a5a70;background:#0e1520;color:#fff;margin:4px 0 6px}
+  #menu table{font-size:14px;border-collapse:collapse;margin:6px 0 14px}
+  #menu td{padding:1px 14px 1px 0}
+  #menu kbd{background:#2c3a50;border-radius:4px;padding:1px 7px;font-family:inherit;font-size:13px}
+  #menu button{font:inherit;font-weight:700;font-size:15px;padding:9px 20px;min-height:42px;border:0;border-radius:8px;background:#e8eef5;color:#14202e;cursor:pointer}
+  #menu button.sub{background:#2c3a50;color:#fff;font-weight:500}
+  #menu .qrow{display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px}
+  #menu .qb{font-size:13px;padding:5px 12px;min-height:34px;background:#2c3a50;color:#fff;font-weight:500}
+  #menu .qb.on{background:#e8eef5;color:#14202e}
+  #msg{color:#ffb4a8;font-size:13px;min-height:1em}
+  #rec{position:fixed;top:16px;left:16px;font-size:14px;font-weight:700;padding:5px 12px;border-radius:6px;background:rgba(0,0,0,.4);display:none;pointer-events:none}
+  #toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:14px;padding:6px 14px;border-radius:6px;background:rgba(0,0,0,.55);opacity:0;transition:opacity .3s;pointer-events:none}
+  body.clean #hud,body.clean #warn,body.clean #load,body.clean #rec{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="warn">PULL UP</div>
+<div id="load"></div>
+<div id="rec"></div>
+<div id="toast"></div>
+<div id="hud">
+  <div class="row">
+    <div><div class="lbl">地上高</div><div class="big"><span id="alt">0</span> m</div></div>
+    <div><div class="lbl">速度</div><div class="big"><span id="spd">0</span> km/h</div></div>
+  </div>
+</div>
+<div id="credit"></div>
+<div id="menu"><div class="card">
+  <h1>空撮フライト</h1>
+  <p>Google の写真から作られた3Dの街を飛びます。</p>
+  <div class="qrow" style="flex-wrap:wrap">場所
+    <button class="qb" data-loc="shinjuku">新宿</button><button class="qb" data-loc="naha">沖縄・那覇</button><button class="qb" data-loc="nyc">ニューヨーク</button><button class="qb" data-loc="custom">好きな場所</button></div>
+  <div id="customRow" style="display:none;gap:8px;margin:-4px 0 10px">
+    <div style="flex:1"><label for="lat">緯度</label><input id="lat" inputmode="decimal" placeholder="例 35.6586"></div>
+    <div style="flex:1"><label for="lon">経度</label><input id="lon" inputmode="decimal" placeholder="例 139.7454"></div>
+  </div>
+  <label for="key">Google Maps Platform の API キー（Map Tiles API を有効にしたもの）</label>
+  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="ここに貼り付け">
+  <p style="font-size:12px;opacity:.7;margin-top:0">キーはこのパソコンのブラウザ内にだけ保存されます。</p>
+  <div class="qrow">画質 <button class="qb" data-q="0">低</button><button class="qb" data-q="1">中</button><button class="qb" data-q="2">高</button></div>
+  <div class="qrow">解像度 <button class="qb" data-r="0.5">50%</button><button class="qb" data-r="0.7">70%</button><button class="qb" data-r="1">100%</button></div>
+  <div class="qrow">映像効果 <button class="qb" data-fx="1">ドローン映像風</button><button class="qb" data-fx="0">なし</button></div>
+  <table>
+    <tr><td><kbd>マウス</kbd></td><td>向き（固定されないときはドラッグ）</td></tr>
+    <tr><td><kbd>W</kbd>/<kbd>S</kbd> <kbd>A</kbd>/<kbd>D</kbd></td><td>前後 / 左右</td></tr>
+    <tr><td><kbd>Space</kbd>/<kbd>C</kbd></td><td>上昇 / 下降</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>ブースト</td></tr>
+    <tr><td><kbd>Esc</kbd>/<kbd>P</kbd></td><td>一時停止</td></tr>
+    <tr><td><kbd>R</kbd></td><td>飛んだルートを記録（もう一度押すと終了）</td></tr>
+    <tr><td><kbd>T</kbd></td><td>記録したルートをなめらかに再生（動画撮影用）</td></tr>
+    <tr><td><kbd>F</kbd></td><td>今の画面を画像で保存</td></tr>
+    <tr><td><kbd>H</kbd> / <kbd>V</kbd></td><td>表示を消す / 映像効果の切り替え</td></tr>
+  </table>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="go">Google 3D で飛ぶ</button>
+    <button id="exportBtn">自動で動画を作る</button>
+    <button id="goPlateau" class="sub">キーなしで試す（PLATEAU・新宿のみ）</button>
+  </div>
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2c3a50">
+    <div class="qrow" style="flex-wrap:wrap">動画の画質 <button class="qb" data-vr="1080">1080p</button><button class="qb" data-vr="1440">1440p</button><button class="qb" data-vr="2160">4K</button></div>
+    <div class="qrow" style="flex-wrap:wrap">ルート <button class="qb" data-route="auto">おまかせ</button><button class="qb" data-route="rec">記録したルート</button></div>
+    <p style="font-size:12px;opacity:.7;margin:0">1コマずつ、街のいちばん細かいデータを読み込み終えてから描くので、時間はかかりますが最高画質になります（60fps・MP4）。</p>
+  </div>
+  <p id="msg"></p>
+</div></div>
+<div id="exp" style="position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;pointer-events:none">
+  <div style="margin-bottom:24px;background:rgba(10,15,25,.82);padding:12px 18px;border-radius:10px;font-size:14px;pointer-events:auto;min-width:320px">
+    <div id="expText">準備中…</div>
+    <div style="height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin:8px 0;overflow:hidden"><i id="expBar" style="display:block;height:100%;width:0;background:#e8eef5"></i></div>
+    <button id="expCancel" style="font:inherit;font-size:13px;padding:5px 12px;border:0;border-radius:6px;background:#2c3a50;color:#fff;cursor:pointer">中止</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/",
+  "3d-tiles-renderer": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
+  "3d-tiles-renderer/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js",
+  "mp4-muxer": "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { TilesRenderer } from '3d-tiles-renderer';
+import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
+import { GoogleCloudAuthPlugin, ReorientationPlugin, GLTFExtensionsPlugin, TileCompressionPlugin } from '3d-tiles-renderer/plugins';
+
+const D = Math.PI / 180;
+// 出発地点。h は地面のおよその楕円体高(m)。ずれていても着地時にレイで地面を測って補正する
+// start: 原点からの出発位置 [東, 北], yaw: 向き（0=北, 正で西へ回る）
+const LOCS = {
+  shinjuku: { name: '新宿', lat: 35.6896, lon: 139.7006, h: 76, start: [450, -420], yaw: 1.05 },
+  naha: { name: '沖縄・那覇', lat: 26.2147, lon: 127.6858, h: 40, start: [-1500, -300], yaw: -1.35 },   // 那覇港の沖から国際通りへ
+  nyc: { name: 'ニューヨーク', lat: 40.7484, lon: -73.9857, h: -18, start: [-300, -1600], yaw: -0.2 }, // エンパイア・ステート・ビルの南西から北東へ
+  custom: { name: '好きな場所', lat: 35.6586, lon: 139.7454, h: 40, start: [0, 0], yaw: 0 },
+};
+let LOC = 'shinjuku';
+try { LOC = localStorage.getItem('sjr-loc') || 'shinjuku'; } catch (_) {}
+if (!LOCS[LOC]) LOC = 'shinjuku';
+const latIn = document.getElementById('lat'), lonIn = document.getElementById('lon'), customRow = document.getElementById('customRow');
+try { const c = JSON.parse(localStorage.getItem('sjr-custom') || 'null'); if (c) { latIn.value = c.lat; lonIn.value = c.lon; } } catch (_) {}
+function showLoc() {
+  document.querySelectorAll('[data-loc]').forEach(b => b.classList.toggle('on', b.dataset.loc === LOC));
+  customRow.style.display = LOC === 'custom' ? 'flex' : 'none';
+}
+document.querySelectorAll('[data-loc]').forEach(b => b.onclick = () => { LOC = b.dataset.loc; showLoc(); try { localStorage.setItem('sjr-loc', LOC); } catch (_) {} });
+showLoc();
+const PLATEAU_URL = 'https://assets.cms.plateau.reearth.io/assets/00/bed0bd-f882-4cde-b942-21d0f8d2ddc2/13104_shinjuku-ku_pref_2025_citygml_1_op_bldg_3dtiles_13104_shinjuku-ku_lod2/tileset.json';
+
+// ---- 描画の土台 ----
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.62;
+document.body.prepend(renderer.domElement);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 1, 60000);
+const SUN_DIR = new THREE.Vector3(-0.35, 0.5, 0.79).normalize();
+const sky = new Sky();
+sky.scale.setScalar(50000);
+Object.assign(sky.material.uniforms.turbidity, { value: 2.2 });
+sky.material.uniforms.rayleigh.value = 3.2;
+sky.material.uniforms.mieCoefficient.value = 0.004;
+sky.material.uniforms.sunPosition.value.copy(SUN_DIR);
+scene.add(sky);
+const HAZE = new THREE.Color(0xc9d4df);
+scene.fog = new THREE.FogExp2(HAZE, 0.00018);
+
+// ---- ドローン映像風の仕上げ（色調・周辺減光・速度に応じた放射ブラー・わずかな色ずれ・粒子）----
+// 画面をいったん描いてから、その画像に色調などをかける（各マテリアルの色の扱いはそのまま）
+let fbTex = null;
+const post = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const grade = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uTime: { value: 0 }, uOn: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uSpeed, uTime, uOn; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*13.1) * 43758.5453); }
+    void main(){
+      vec2 c = vUv - 0.5; float d = length(c);
+      vec4 base = texture2D(tDiffuse, vUv);
+      if (uOn < 0.5) { gl_FragColor = base; return; }
+      // 速度に応じて中心から外へ流れるブラー
+      vec3 col = vec3(0.0); float amt = uSpeed * 0.035 * d;
+      for (int i = 0; i < 8; i++) { float k = float(i) / 7.0; col += texture2D(tDiffuse, vUv - c * amt * k).rgb; }
+      col /= 8.0;
+      // 端ほどわずかに色がずれる（レンズの収差）
+      float ca = 0.0016 * d * (1.0 + uSpeed);
+      col.r = mix(col.r, texture2D(tDiffuse, vUv + c * ca).r, 0.8);
+      col.b = mix(col.b, texture2D(tDiffuse, vUv - c * ca).b, 0.8);
+      // 色調：少しコントラストと彩度を上げ、影はわずかに青緑、明部は暖かく
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.12);
+      col = (col - 0.5) * 1.07 + 0.5;
+      col += vec3(-0.012, 0.004, 0.014) * (1.0 - l) + vec3(0.02, 0.008, -0.012) * l;
+      // 周辺減光と粒子
+      col *= 1.0 - smoothstep(0.35, 0.85, d) * 0.38;
+      col += (hash(vUv * 900.0) - 0.5) * 0.022;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), base.a);
+    }`,
+});
+post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), grade));
+function resizePost() {
+  const v = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (fbTex && fbTex.image.width === v.x && fbTex.image.height === v.y) return;
+  if (fbTex) fbTex.dispose();
+  fbTex = new THREE.FramebufferTexture(v.x, v.y);
+  grade.uniforms.tDiffuse.value = fbTex;
+}
+let FXON = 1;
+try { FXON = +(localStorage.getItem('sjr-fx') ?? 1); } catch (_) {}
+function applyFx() {
+  grade.uniforms.uOn.value = FXON;
+  document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', +b.dataset.fx === FXON));
+  try { localStorage.setItem('sjr-fx', FXON); } catch (_) {}
+}
+document.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { FXON = +b.dataset.fx; applyFx(); });
+
+// ---- 画質 ----
+let Q = 1, RES = 0.7;
+try { Q = +(localStorage.getItem('sjr-q') ?? 1); RES = +(localStorage.getItem('sjr-r') ?? 0.7); } catch (_) {}
+const ERROR_TARGET = [24, 12, 4];
+const CACHE_GB = [0.4, 0.7, 1.2]; // 細かいタイルを保持しておくメモリ量 // 小さいほど細かいデータを読む
+function applyQuality() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * RES);
+  renderer.setSize(innerWidth, innerHeight);
+  resizePost();
+  applyFx();
+  if (tiles) {
+    tiles.errorTarget = ERROR_TARGET[Q];
+    tiles.lruCache.maxBytesSize = CACHE_GB[Q] * 2 ** 30; tiles.lruCache.minBytesSize = CACHE_GB[Q] * 0.75 * 2 ** 30;
+  }
+  document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === Q));
+  document.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === RES));
+  try { localStorage.setItem('sjr-q', Q); localStorage.setItem('sjr-r', RES); } catch (_) {}
+}
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { Q = +b.dataset.q; applyQuality(); });
+document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { RES = +b.dataset.r; applyQuality(); });
+
+// ---- 3D タイル ----
+let tiles = null, source = '', placeKey = '';
+const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+const credit = document.getElementById('credit'), loadEl = document.getElementById('load'), msg = document.getElementById('msg');
+
+function startTiles(kind, key, loc) {
+  if (tiles) { scene.remove(tiles.group); tiles.dispose(); }
+  source = kind;
+  scene.fog.density = kind === 'google' ? 0.00009 : 0.00018;
+
+  placeKey = kind + ':' + loc.lat + ',' + loc.lon;
+  // 出発位置へ。地面が見つかるまで空中で待つ
+  pos.set(loc.start[0], 300, -loc.start[1]); vel.set(0, 0, 0);
+  yaw = loc.yaw; pitch = -0.2; cYaw = yaw; cPitch = pitch; groundY = 0; spawning = true; spawnT = performance.now();
+  if (kind === 'google') {
+    tiles = new TilesRenderer();
+    tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: true }));
+  } else {
+    tiles = new TilesRenderer(PLATEAU_URL);
+  }
+  tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
+  tiles.registerPlugin(new TileCompressionPlugin({ disableMipmaps: false })); // ミップマップを残して遠くや斜めのチラつき・縞を防ぐ
+  // 新宿駅を原点、上を +Y に（高さは楕円体高。地面がおよそ y=0 になるように）
+  tiles.registerPlugin(new ReorientationPlugin({ lat: loc.lat * D, lon: loc.lon * D, height: kind === 'google' ? loc.h : 60.5 }));
+  tiles.setCamera(camera);
+  tiles.setResolutionFromRenderer(camera, renderer);
+  tiles.errorTarget = ERROR_TARGET[Q];
+  // 写真そのものの陰影を活かすため、光の計算をしないマテリアルに置き換え
+  tiles.addEventListener('load-model', ({ scene: s }) => {
+    s.traverse(o => {
+      if (!o.isMesh) return;
+      const m = o.material;
+      if (kind === 'google') {
+        // 写真の色をそのまま出す（トーンマッピングで暗く・青くならないように）
+        if (m.map) { m.map.anisotropy = maxAniso; m.map.generateMipmaps = true; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; }
+        o.material = new THREE.MeshBasicMaterial({ map: m.map, color: m.map ? 0xffffff : m.color, toneMapped: false });
+      } else {
+        o.material = new THREE.MeshStandardMaterial({ map: m.map, color: m.map ? 0xffffff : 0xcfcdc8, roughness: 0.85, flatShading: !o.geometry.attributes.normal, side: THREE.DoubleSide });
+      }
+      m.dispose();
+    });
+  });
+  tiles.addEventListener('load-error', e => { msg.textContent = '読み込みエラー: ' + (e.error?.message || e.url || '不明'); });
+  scene.add(tiles.group);
+  applyQuality();
+}
+// PLATEAU 表示用の光（Google 版は写真に陰影が入っているので不要）
+scene.add(new THREE.HemisphereLight(0xcfe0f2, 0x6b655c, 1.2));
+const sunL = new THREE.DirectionalLight(0xffe9cf, 3.5); sunL.position.copy(SUN_DIR).multiplyScalar(1000); scene.add(sunL);
+scene.environment = (() => { const pm = new THREE.PMREMGenerator(renderer); const e = new THREE.Scene(); const s = new Sky(); s.scale.setScalar(1000); Object.assign(s.material.uniforms, THREE.UniformsUtils.clone(sky.material.uniforms)); e.add(s); const t = pm.fromScene(e).texture; pm.dispose(); return t; })();
+scene.environmentIntensity = 0.3;
+
+// ---- 操作 ----
+const pos = new THREE.Vector3(450, 300, 420), prev = new THREE.Vector3(), vel = new THREE.Vector3();
+let yaw = 1.05, pitch = -0.2, roll = 0, yawRate = 0, playing = false, locked = false, dragging = false;
+const keys = {};
+const keyName = e => e.code || ({ ' ': 'Space', Shift: 'ShiftLeft' }[e.key]) || ('Key' + (e.key || '').toUpperCase());
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = keyName(e); keys[k] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
+  if ((k === 'Escape' || k === 'KeyP') && playing) pause();
+  if (!playing || e.repeat) return;
+  if (k === 'KeyR') toggleRecord();
+  if (k === 'KeyT') togglePlayback();
+  if (k === 'KeyF') shotPending = true;
+  if (k === 'KeyH') document.body.classList.toggle('clean');
+  if (k === 'KeyV') { FXON = FXON ? 0 : 1; applyFx(); toast(FXON ? '映像効果: ドローン映像風' : '映像効果: なし'); }
+});
+
+// ---- ルートの記録・再生、画像保存 ----
+const recEl = document.getElementById('rec'), toastEl = document.getElementById('toast');
+let toastT = 0;
+function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.opacity = 0, 2200); }
+let recording = false, track = [], recT = 0, playback = null, shotPending = false;
+function toggleRecord() {
+  if (playback) return;
+  recording = !recording;
+  if (recording) { track = []; recT = 0; toast('ルートの記録を始めました（R で終了）'); }
+  else toast(track.length > 30 ? `記録しました（${track.at(-1).t.toFixed(1)} 秒）。T で再生できます` : '短すぎたので記録しませんでした');
+  if (!recording && track.length <= 30) track = [];
+}
+function togglePlayback() {
+  if (recording) toggleRecord();
+  if (playback) { playback = null; document.body.classList.remove('clean'); toast('再生を止めました'); return; }
+  if (track.length < 30) { toast('先に R でルートを記録してください'); return; }
+  playback = { t: 0, data: smoothTrack(track) };
+  document.body.classList.add('clean');
+  toast('再生中（T で停止）。Win+Alt+R で画面録画できます');
+}
+// ジンバルのようになめらかに：前後 0.6 秒の移動平均
+function smoothTrack(tr) {
+  const out = [], W = 0.6;
+  let lo = 0, hi = 0;
+  for (let i = 0; i < tr.length; i++) {
+    const t = tr[i].t;
+    while (tr[lo].t < t - W) lo++;
+    while (hi + 1 < tr.length && tr[hi + 1].t <= t + W) hi++;
+    const a = { t, x: 0, y: 0, z: 0, sy: 0, cy: 0, pitch: 0, roll: 0, fov: 0 }, n = hi - lo + 1;
+    for (let j = lo; j <= hi; j++) {
+      const q = tr[j];
+      a.x += q.x; a.y += q.y; a.z += q.z; a.sy += Math.sin(q.yaw); a.cy += Math.cos(q.yaw);
+      a.pitch += q.pitch; a.roll += q.roll; a.fov += q.fov;
+    }
+    out.push({ t, x: a.x / n, y: a.y / n, z: a.z / n, yaw: Math.atan2(a.sy, a.cy), pitch: a.pitch / n, roll: a.roll / n * 0.5, fov: a.fov / n });
+  }
+  return out;
+}
+function samplePlayback(dt) {
+  const d = playback.data; playback.t += dt;
+  if (playback.t >= d.at(-1).t) { playback.t = 0; }
+  let i = 0; while (i < d.length - 2 && d[i + 1].t < playback.t) i++;
+  const A = d[i], B = d[i + 1], u = THREE.MathUtils.clamp((playback.t - A.t) / Math.max(1e-6, B.t - A.t), 0, 1);
+  const L = (a, b) => a + (b - a) * u;
+  let dy = B.yaw - A.yaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+  return { x: L(A.x, B.x), y: L(A.y, B.y), z: L(A.z, B.z), yaw: A.yaw + dy * u, pitch: L(A.pitch, B.pitch), roll: L(A.roll, B.roll), fov: L(A.fov, B.fov), spd: Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) / Math.max(1e-6, B.t - A.t) };
+}
+function saveShot() {
+  cv.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement('a'), n = new Date(), z = v => String(v).padStart(2, '0');
+    a.href = URL.createObjectURL(b);
+    a.download = `flight_${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}_${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.png`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('画像を保存しました');
+  }, 'image/png');
+}
+addEventListener('keyup', e => { keys[keyName(e)] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const menu = document.getElementById('menu'), cv = renderer.domElement, keyInput = document.getElementById('key');
+cv.tabIndex = 0;
+try { keyInput.value = localStorage.getItem('sjr-key') || ''; } catch (_) {}
+function play() {
+  playing = true; menu.style.display = 'none'; cv.focus();
+  try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+}
+function pause() { playing = false; dragging = false; menu.style.display = 'flex'; if (document.pointerLockElement) document.exitPointerLock(); }
+document.getElementById('go').onclick = () => {
+  const key = keyInput.value.trim();
+  if (!key) { msg.textContent = 'API キーを入力してください。'; keyInput.focus(); return; }
+  try { localStorage.setItem('sjr-key', key); } catch (_) {}
+  msg.textContent = '';
+  const loc = currentLoc(); if (!loc) return;
+  if (placeKey !== 'google:' + loc.lat + ',' + loc.lon) startTiles('google', key, loc);
+  play();
+};
+function currentLoc() {
+  let loc = LOCS[LOC];
+  if (LOC === 'custom') {
+    const la = parseFloat(latIn.value), lo = parseFloat(lonIn.value);
+    if (!(Math.abs(la) <= 85 && Math.abs(lo) <= 180)) { msg.textContent = '緯度・経度を数字で入れてください（例 35.6586 / 139.7454）。'; return null; }
+    loc = { ...loc, lat: la, lon: lo };
+    try { localStorage.setItem('sjr-custom', JSON.stringify({ lat: la, lon: lo })); } catch (_) {}
+  }
+  return loc;
+}
+document.getElementById('goPlateau').onclick = () => {
+  msg.textContent = '';
+  LOC = 'shinjuku'; showLoc();
+  if (placeKey !== 'plateau:' + LOCS.shinjuku.lat + ',' + LOCS.shinjuku.lon) startTiles('plateau', null, LOCS.shinjuku);
+  play();
+};
+cv.addEventListener('mousedown', () => { if (tiles && !playing) play(); dragging = true; });
+addEventListener('mouseup', () => { dragging = false; });
+document.addEventListener('pointerlockchange', () => { const now = document.pointerLockElement === cv; if (locked && !now && playing) pause(); locked = now; });
+document.addEventListener('mousemove', e => {
+  if (!playing || !(locked || dragging)) return;
+  const s = 0.0022;
+  yaw -= e.movementX * s; yawRate -= e.movementX * s;
+  pitch = THREE.MathUtils.clamp(pitch - e.movementY * s, -1.45, 1.45);
+});
+
+// ---- 衝突（レイを飛ばして判定）----
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const DOWN = new THREE.Vector3(0, -1, 0), tmpDir = new THREE.Vector3();
+let groundY = 0, frameNo = 0, shake = 0, spawning = false, spawnT = 0;
+function hit(origin, dir, far) {
+  if (!tiles) return null;
+  ray.set(origin, dir); ray.far = far;
+  const h = ray.intersectObject(tiles.group, true);
+  return h.length ? h[0] : null;
+}
+function collide(dt) {
+  const R = 4;
+  // 進行方向
+  const sp = vel.length();
+  if (sp > 0.5 && !spawning) {
+    tmpDir.copy(vel).normalize();
+    const h = hit(prev, tmpDir, sp * dt + R);
+    if (h) {
+      pos.copy(h.point).addScaledVector(tmpDir, -R);
+      const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : tmpDir.clone().negate();
+      vel.addScaledVector(n, -1.3 * vel.dot(n)).multiplyScalar(0.6); // 跳ね返り
+      shake = Math.max(shake, Math.min(1, sp / 60));
+    }
+  }
+  // 真下（地上高と地面めり込み防止）
+  if (spawning || frameNo++ % 2 === 0) {
+    const h = hit(pos.clone().setY(pos.y + 3000), DOWN, 9000);
+    if (h) {
+      groundY = h.point.y;
+      // 出発時：地面（か建物）から 300m 上に置く
+      if (spawning && tiles.stats && !tiles.stats.downloading) { pos.y = groundY + 300; spawning = false; }
+    }
+  }
+  if (spawning && performance.now() - spawnT > 10000) spawning = false; // 地面が見つからなくても10秒で開始
+  if (spawning) { pos.copy(prev); vel.set(0, 0, 0); }
+  if (pos.y < groundY + R) { pos.y = groundY + R; if (vel.y < 0) vel.y *= -0.3; }
+  const L = 15000;
+  pos.x = THREE.MathUtils.clamp(pos.x, -L, L); pos.z = THREE.MathUtils.clamp(pos.z, -L, L);
+  pos.y = Math.min(pos.y, 4000);
+}
+
+// ---- スピードライン ----
+const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
+const streaks = Array.from({ length: 90 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), s: 0.4 + Math.random() }));
+const resizeFx = () => { fx.width = innerWidth; fx.height = innerHeight; };
+resizeFx();
+function drawFx(speed, dt) {
+  fctx.clearRect(0, 0, fx.width, fx.height);
+  const k = THREE.MathUtils.clamp((speed - 90) / 140, 0, 1);
+  if (k <= 0) return;
+  const cx = fx.width / 2, cy = fx.height / 2, maxR = Math.hypot(cx, cy);
+  for (const s of streaks) {
+    s.r += dt * s.s * (0.6 + speed / 80);
+    if (s.r > 1) { s.r = 0.25 + Math.random() * 0.2; s.a = Math.random() * Math.PI * 2; }
+    const r1 = s.r * maxR, r2 = r1 + maxR * 0.1 * k * s.s;
+    fctx.strokeStyle = `rgba(255,255,255,${0.28 * k * s.r})`; fctx.lineWidth = 1 + s.r;
+    fctx.beginPath(); fctx.moveTo(cx + Math.cos(s.a) * r1, cy + Math.sin(s.a) * r1); fctx.lineTo(cx + Math.cos(s.a) * r2, cy + Math.sin(s.a) * r2); fctx.stroke();
+  }
+  const g = fctx.createRadialGradient(cx, cy, maxR * 0.5, cx, cy, maxR);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(10,15,25,${0.4 * k})`);
+  fctx.fillStyle = g; fctx.fillRect(0, 0, fx.width, fx.height);
+}
+
+// ==== 自動で動画を書き出す ====
+// 場所ごとのおまかせルート（[東, 地上からの高さ, 北]、単位 m）
+// ※ 3D タイルの座標は +X が西・+Z が北（東西南北とも反転）なので、変換して使う
+const ROUTE_OPT = { shinjuku: { speed: 30, pitch: -0.07 } }; // 場所ごとの速さ(m/s)と、カメラの見下ろす角度
+const ROUTES = {
+  // 都庁の西から入り、ツインタワーの上をかすめてコクーンタワーの横を抜け、新宿駅の上へ
+  // 西新宿の高層ビルの間を、ビルの中ほどの高さ（約95m）ですり抜ける（建物の高さを測って計算したルート）
+  shinjuku: [[-1348,170,-56],[-1296,165,-92],[-1236,158,-110],[-1172,149,-112],[-1109,140,-112],[-1046,129,-112],[-982,118,-112],[-919,107,-105],[-886,95,-56],[-876,95,7],[-840,95,58],[-781,95,77],[-718,95,71],[-655,95,68],[-611,95,113],[-561,95,150],[-499,95,161],[-436,95,164],[-373,95,158],[-310,95,163],[-256,95,195],[-213,95,242],[-169,95,286],[-107,95,293],[-47,112,272],[4,130,235],[53,148,194],[100,165,152]],
+  // 那覇港の沖の海の上から、国際通りの上を東へ
+  naha: [[-2200, 220, -500], [-1400, 200, -250], [-700, 180, -80], [0, 170, 0], [700, 190, 80]],
+  // マンハッタン南側から北へ、エンパイア・ステート・ビルの横を抜けてセントラルパークへ
+  nyc: [[-700, 420, -1800], [-250, 400, -800], [180, 380, 0], [600, 400, 900], [1070, 430, 1776]],
+};
+let VRES = 2160, ROUTE = 'auto';
+try { VRES = +(localStorage.getItem('sjr-vres') ?? 2160); ROUTE = localStorage.getItem('sjr-route') || 'auto'; } catch (_) {}
+function showExportOpts() {
+  document.querySelectorAll('[data-vr]').forEach(b => b.classList.toggle('on', +b.dataset.vr === VRES));
+  document.querySelectorAll('[data-route]').forEach(b => b.classList.toggle('on', b.dataset.route === ROUTE));
+  try { localStorage.setItem('sjr-vres', VRES); localStorage.setItem('sjr-route', ROUTE); } catch (_) {}
+}
+document.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { VRES = +b.dataset.vr; showExportOpts(); });
+document.querySelectorAll('[data-route]').forEach(b => b.onclick = () => { ROUTE = b.dataset.route; showExportOpts(); });
+showExportOpts();
+
+// ルート → 1/60 秒ごとのカメラ位置・向き
+function buildShots(locKey, fps, groundOffset) {
+  const shots = [];
+  if (ROUTE === 'rec' && track.length > 30) {
+    const d = smoothTrack(track), T = d.at(-1).t;
+    const pb = { t: 0, data: d };
+    for (let f = 0; f / fps < T; f++) {
+      pb.t = f / fps;
+      const q = (() => { playback = pb; const r = samplePlayback(0); playback = null; return r; })();
+      shots.push({ p: new THREE.Vector3(q.x, q.y, q.z), yaw: q.yaw, pitch: q.pitch, roll: q.roll, fov: Math.min(q.fov, 75), spd: q.spd });
+    }
+    return shots;
+  }
+  let pts = ROUTES[locKey];
+  if (!pts) { // 好きな場所：中心のまわりを半径 600m でゆっくり回る
+    pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI * 1.5; pts.push([Math.cos(a) * 600, 300, Math.sin(a) * 600]); }
+  }
+  const curve = new THREE.CatmullRomCurve3(pts.map(([e, h, n]) => new THREE.Vector3(-e, h + groundOffset, n)), false, 'centripetal');
+  const opt = ROUTE_OPT[locKey] || {};
+  const len = curve.getLength(), SPEED = opt.speed || 42; // m/s
+  const N = Math.round(len / SPEED * fps);
+  let prevYaw = null, roll = 0;
+  for (let f = 0; f <= N; f++) {
+    const u = f / N, p = curve.getPointAt(u);
+    const ta = curve.getTangentAt(Math.min(1, u + 0.02)); // 少し先を見る
+    let yw = Math.atan2(-ta.x, -ta.z);
+    if (prevYaw !== null) { let d = yw - prevYaw; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; yw = prevYaw + d; roll += (-(d * fps) * 0.35 - roll) * 0.05; }
+    prevYaw = yw;
+    // 始めと終わりはゆっくり
+    shots.push({ p, yaw: yw, pitch: (opt.pitch ?? -0.2) + ta.y * 0.6, roll, fov: 68, spd: SPEED });
+  }
+  return shots;
+}
+
+let exporting = false, cancelExport = false;
+const expEl = document.getElementById('exp'), expText = document.getElementById('expText'), expBar = document.getElementById('expBar');
+document.getElementById('expCancel').onclick = () => { cancelExport = true; };
+const nextFrame = () => new Promise(r => { const t = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); // 画面が隠れていても止まらないように
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// 今見えている範囲のタイルを、細かいものまで全部読み終えるまで待つ
+async function waitTiles(maxMs) {
+  const t0 = performance.now(); let calm = 0;
+  while (performance.now() - t0 < maxMs) {
+    tiles.update();
+    const st = tiles.stats;
+    const ready = tiles.root && (!tiles.visibleTiles || tiles.visibleTiles.size > 0); // まだ何も届いていないうちは待つ
+    if (ready && !tiles.isLoading && (st.queued || 0) + (st.downloading || 0) + (st.parsing || 0) === 0) { if (++calm >= 3) return true; } else calm = 0;
+    await sleep(calm ? 0 : 30);
+  }
+  return false;
+}
+
+async function exportVideo() {
+  if (typeof VideoEncoder === 'undefined') { msg.textContent = 'このブラウザは動画の書き出しに対応していません。Chrome か Edge の最新版で開いてください。'; return; }
+  const key = keyInput.value.trim();
+  const loc = key ? currentLoc() : LOCS.shinjuku;
+  if (!loc) return;
+  const kind = key ? 'google' : 'plateau';
+  if (!key) { LOC = 'shinjuku'; showLoc(); }
+  if (key) try { localStorage.setItem('sjr-key', key); } catch (_) {}
+  if (ROUTE === 'rec' && track.length <= 30) { msg.textContent = '記録したルートがありません。飛んでいる間に R で記録するか、ルートを「おまかせ」にしてください。'; return; }
+  if (placeKey !== kind + ':' + loc.lat + ',' + loc.lon) startTiles(kind, key, loc);
+
+  const H = VRES, W = Math.round(H * 16 / 9 / 2) * 2, FPS = 60;
+  exporting = true; cancelExport = false; playing = false;
+  menu.style.display = 'none'; expEl.style.display = 'flex';
+  document.body.classList.add('clean');
+  fctx.clearRect(0, 0, fx.width, fx.height);
+  // 描画サイズを動画サイズに（画面には縮めて表示）
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  Object.assign(cv.style, { width: '100vw', height: '100vh', objectFit: 'contain', background: '#000' });
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  resizePost();
+  const oldErr = tiles.errorTarget;
+  tiles.errorTarget = 4; // 画面のどこでも 4 ピクセル以下の誤差になるまで細かいデータを読む
+  tiles.lruCache.maxBytesSize = 2.5 * 2 ** 30; tiles.lruCache.minBytesSize = 2 * 2 ** 30;
+  tiles.lruCache.maxSize = 40000; tiles.lruCache.minSize = 30000; // 枚数の上限で細かいタイルが断られないように
+  tiles.setResolution(camera, W, H);
+
+  // 文字（データ提供元）を焼き込むための 2D キャンバス
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const octx = out.getContext('2d');
+
+  let muxer, encoder, failed = null;
+  const codecs = [
+    { mux: 'avc', codec: H > 1440 ? 'avc1.640034' : 'avc1.640032' },
+    { mux: 'hevc', codec: 'hev1.1.6.L153.B0' },
+    { mux: 'vp9', codec: 'vp09.00.51.08' },
+  ];
+  const bitrate = H >= 2160 ? 80e6 : H >= 1440 ? 45e6 : 25e6;
+  let chosen = null;
+  for (const c of codecs) {
+    try { const sup = await VideoEncoder.isConfigSupported({ codec: c.codec, width: W, height: H, bitrate, framerate: FPS }); if (sup.supported) { chosen = c; break; } } catch (_) {}
+  }
+  if (!chosen) { finishExport('この PC では、この画質の動画を書き出せません。画質を下げてください。'); tiles.errorTarget = oldErr; return; }
+  muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: chosen.mux, width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
+  encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
+  encoder.configure({ codec: chosen.codec, width: W, height: H, bitrate, framerate: FPS, bitrateMode: 'variable', latencyMode: 'quality' });
+
+  // 出発点の地面の高さを測ってルートを合わせる
+  expText.textContent = '出発地点のデータを読み込み中…';
+  const first = buildShots(LOC, FPS, 0)[0];
+  camera.position.copy(first.p); camera.rotation.set(-1.2, first.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
+  await waitTiles(60000);
+  const g = hit(new THREE.Vector3(first.p.x, 3000, first.p.z), DOWN, 9000);
+  const offset = ROUTE === 'rec' ? 0 : (g ? g.point.y : 0);
+  const shots = buildShots(LOC, FPS, offset);
+  const f0 = +new URLSearchParams(location.search).get('f0'); if (f0 > 0) shots.splice(0, f0); // 試し書き出し用
+  const maxf = +new URLSearchParams(location.search).get('maxf'); if (maxf > 0) shots.length = Math.min(shots.length, maxf); // 試し書き出し用
+
+  const t0 = performance.now();
+  for (let f = 0; f < shots.length && !cancelExport && !failed; f++) {
+    const s2 = shots[f];
+    camera.position.copy(s2.p);
+    camera.quaternion.setFromEuler(new THREE.Euler(s2.pitch, s2.yaw, s2.roll, 'YXZ'));
+    camera.fov = s2.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    sky.position.copy(camera.position);
+    await waitTiles(f === 0 ? 90000 : 30000);
+    grade.uniforms.uSpeed.value = THREE.MathUtils.clamp((s2.spd - 30) / 150, 0, 1);
+    grade.uniforms.uTime.value = (f / FPS) % 100;
+    renderer.render(scene, camera);
+    if (FXON) { renderer.copyFramebufferToTexture(fbTex); renderer.render(post, postCam); }
+    octx.drawImage(cv, 0, 0, W, H);
+    drawCredit(octx, W, H);
+    const vf = new VideoFrame(out, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    encoder.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
+    vf.close();
+    while (encoder.encodeQueueSize > 4) await sleep(5);
+    const el = (performance.now() - t0) / 1000, rem = el / (f + 1) * (shots.length - f - 1);
+    expText.textContent = `動画を書き出し中… ${f + 1} / ${shots.length} コマ（${W}×${H}・60fps）　残り約 ${fmtTime(rem)}`;
+    expBar.style.width = ((f + 1) / shots.length * 100).toFixed(1) + '%';
+    if (f % 10 === 0) await nextFrame();
+  }
+  tiles.errorTarget = oldErr;
+  if (cancelExport || failed) { try { encoder.close(); } catch (_) {} finishExport(failed ? '書き出しに失敗しました: ' + failed.message : '書き出しを中止しました。'); return; }
+  expText.textContent = '仕上げ中…';
+  await encoder.flush(); encoder.close(); muxer.finalize();
+  const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+  const a = document.createElement('a'), n = new Date(), z = v => String(v).padStart(2, '0');
+  a.href = URL.createObjectURL(blob);
+  a.download = `flight_${LOC}_${H}p_${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}_${z(n.getHours())}${z(n.getMinutes())}.mp4`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  finishExport(`動画を保存しました（${(blob.size / 1e6).toFixed(0)} MB、${(shots.length / FPS).toFixed(0)} 秒）。`);
+}
+function fmtTime(s) { s = Math.round(s); return s >= 3600 ? `${Math.floor(s / 3600)}時間${Math.floor(s % 3600 / 60)}分` : s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`; }
+function drawCredit(c, W, H) {
+  const a = tiles.getAttributions().filter(x => x.type === 'string').map(x => x.value).join(' ');
+  const text = source === 'google' ? a : '国土交通省 Project PLATEAU（新宿区 2025）';
+  const fs = Math.round(H / 60);
+  c.save(); c.textAlign = 'right'; c.textBaseline = 'bottom'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = fs / 3; c.fillStyle = '#fff';
+  c.font = `${fs}px system-ui, sans-serif`;
+  c.fillText(text, W - fs, H - fs * 0.7);
+  if (source === 'google') { c.textAlign = 'left'; c.font = `bold ${Math.round(fs * 1.4)}px system-ui, sans-serif`; c.fillText('Google', fs, H - fs * 0.6); }
+  c.restore();
+}
+function finishExport(text) {
+  exporting = false;
+  expEl.style.display = 'none';
+  document.body.classList.remove('clean');
+  Object.assign(cv.style, { width: '', height: '', objectFit: '', background: '' });
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  applyQuality();
+  menu.style.display = 'flex';
+  msg.textContent = text;
+}
+document.getElementById('exportBtn').onclick = () => { msg.textContent = ''; exportVideo(); };
+
+// ---- ループ ----
+const altEl = document.getElementById('alt'), spdEl = document.getElementById('spd'), warnEl = document.getElementById('warn');
+const clock = new THREE.Clock(), camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), acc = new THREE.Vector3();
+let boostAmt = 0, creditTimer = 0, cYaw = yaw, cPitch = pitch;
+function frame() {
+  requestAnimationFrame(frame);
+  if (exporting) { clock.getDelta(); return; } // 書き出し中は書き出し側が描く
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  fwd.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  boostAmt += (((playing && (keys.ShiftLeft || keys.ShiftRight)) ? 1 : 0) - boostAmt) * Math.min(1, dt * 3);
+  const thrust = 45 * (1 + boostAmt * 3);
+  acc.set(0, 0, 0);
+  if (playing) {
+    if (keys.KeyW || keys.ArrowUp) acc.addScaledVector(fwd, thrust);
+    if (keys.KeyS || keys.ArrowDown) acc.addScaledVector(fwd, -thrust * 0.6);
+    if (keys.KeyD || keys.ArrowRight) acc.addScaledVector(right, thrust * 0.6);
+    if (keys.KeyA || keys.ArrowLeft) acc.addScaledVector(right, -thrust * 0.6);
+    if (keys.Space) acc.addScaledVector(up, thrust * 0.7);
+    if (keys.KeyC) acc.addScaledVector(up, -thrust * 0.7);
+  }
+  prev.copy(pos);
+  vel.addScaledVector(acc, dt).multiplyScalar(Math.exp(-dt * 0.9));
+  pos.addScaledVector(vel, dt);
+  collide(dt);
+
+  const speed = vel.length();
+  yawRate *= Math.exp(-dt * 6);
+  roll += ((-yawRate * 6 - vel.dot(right) * 0.004) - roll) * Math.min(1, dt * 4);
+  roll = THREE.MathUtils.clamp(roll, -0.6, 0.6);
+  shake *= Math.exp(-dt * 4);
+  const turb = Math.min(speed / 200, 1) * 0.003 + shake * 0.05;
+  // カメラの向きはジンバルのように少し遅れてなめらかに追従
+  let dyw = yaw - cYaw; if (dyw > Math.PI) dyw -= 2 * Math.PI; if (dyw < -Math.PI) dyw += 2 * Math.PI;
+  cYaw += dyw * Math.min(1, dt * 7); cPitch += (pitch - cPitch) * Math.min(1, dt * 7);
+  camera.fov += (70 + Math.min(speed / 200, 1) * 20 - camera.fov) * Math.min(1, dt * 3);
+  let fxSpeed = speed;
+  if (playback) {
+    const s2 = samplePlayback(dt);
+    camera.position.set(s2.x, s2.y, s2.z);
+    camEuler.set(s2.pitch, s2.yaw, s2.roll + Math.sin(t * 0.9) * 0.004);
+    camera.fov = s2.fov; fxSpeed = s2.spd;
+  } else {
+    camera.position.copy(pos);
+    camEuler.set(cPitch + (Math.random() - 0.5) * turb, cYaw + (Math.random() - 0.5) * turb, roll + Math.sin(t * 1.3) * 0.008);
+    if (recording) { recT += dt; track.push({ t: recT, x: pos.x, y: pos.y, z: pos.z, yaw: cYaw, pitch: cPitch, roll, fov: camera.fov }); }
+  }
+  camera.quaternion.setFromEuler(camEuler);
+  recEl.style.display = recording || playback ? 'block' : 'none';
+  recEl.textContent = recording ? `● 記録中 ${recT.toFixed(1)} 秒` : playback ? '▶ 再生中' : '';
+  recEl.style.color = recording ? '#ff6b5b' : '#fff';
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  sky.position.copy(camera.position);
+
+  if (tiles) {
+    tiles.setResolutionFromRenderer(camera, renderer);
+    tiles.update();
+    const st = tiles.stats || {};
+    const busy = (st.downloading || 0) + (st.parsing || 0);
+    loadEl.textContent = busy ? `読み込み中… ${busy}` : '';
+    loadEl.style.display = busy ? 'block' : 'none';
+    if ((creditTimer -= dt) <= 0) {
+      creditTimer = 1;
+      const a = tiles.getAttributions().filter(x => x.type === 'string').map(x => x.value).join(' ');
+      credit.innerHTML = '';
+      const b = document.createElement('b'); b.textContent = source === 'google' ? 'Google' : '国土交通省 Project PLATEAU';
+      credit.append(b, document.createTextNode(' ' + (source === 'google' ? (a || '') : '（新宿区 2025）')));
+    }
+  }
+
+  altEl.textContent = Math.max(0, Math.round(pos.y - groundY));
+  spdEl.textContent = Math.round(speed * 3.6);
+  warnEl.style.opacity = (fwd.y < -0.3 && speed > 40 && (pos.y - groundY) < speed * 1.5) ? (Math.sin(t * 12) > 0 ? 1 : 0.3) : 0;
+  // 映像効果がオンなら放射ブラーで速度感を出す（スピード線は出さない）
+  if (FXON) fctx.clearRect(0, 0, fx.width, fx.height); else drawFx(speed, dt);
+  grade.uniforms.uSpeed.value = THREE.MathUtils.clamp((fxSpeed - 30) / 150, 0, 1);
+  grade.uniforms.uTime.value = t % 100;
+  renderer.render(scene, camera);
+  if (FXON) { renderer.copyFramebufferToTexture(fbTex); renderer.render(post, postCam); }
+  if (shotPending) { shotPending = false; saveShot(); }
+}
+applyQuality();
+frame();
+addEventListener('resize', () => { if (exporting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyQuality(); resizeFx(); });
+</script>
+</body>
+</html>

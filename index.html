@@ -378,6 +378,19 @@
           </div>
           <p class="work-note">※ 無料のサーバーのため、しばらく使われていないと最初の表示に30秒〜1分ほどかかります。</p>
         </div>
+        <div class="work featured">
+          <h3>🏙 空撮フライト（本物の街を3Dで飛ぶブラウザゲーム）</h3>
+          <p>本物の街の3Dデータの上を、ドローンのように自由に飛び回るブラウザゲーム。新宿・沖縄（那覇）・ニューヨーク、または緯度・経度を入れた好きな場所を飛べる。Googleの写真から作られた3Dの街（Photorealistic 3D Tiles）と、国土交通省のPLATEAU（新宿区の3D都市モデル）に対応し、APIキーがなくてもPLATEAUで新宿を試せる。ビルにぶつかる当たり判定、ルートの記録と再生、ドローン映像風の画面効果（速さに応じたブレ・色の調整）、画質の切り替えを備える。さらに「自動で動画を作る」ボタンで、決めたルートを飛ぶ空撮動画を最大4K・60fpsのMP4に書き出せる。</p>
+          <ul class="work-tags">
+            <li>Three.js</li><li>WebGL</li><li>3D Tiles</li><li>Google Map Tiles API</li><li>PLATEAU</li><li>GLSL</li><li>WebCodecs</li><li>MP4</li><li>JavaScript</li><li>Claude Code</li>
+          </ul>
+          <p class="work-point"><b>工夫した点：</b>動画の書き出しは画面の録画ではなく、1コマごとに「その景色に必要ないちばん細かい街のデータ」を読み込み終えてから描き、WebCodecsでH.264に変換してMP4にまとめる。PCが遅くてもカクつかず、ぼやけたコマも入らない。高層ビルの間をすり抜けるルートは、3Dデータから街の建物の高さを8m間隔で測って地図にし、ビルから一定の距離を保つ道筋を経路探索（A*）で計算して作った。写真の色をそのまま出すための描き方の調整や、遠くの街がチラつかないための設定も行った。</p>
+          <div class="work-links">
+            <a class="primary" href="shinjuku-flight/" target="_blank" rel="noopener">▶ 飛んでみる</a>
+          </div>
+          <p class="work-note">※ PCのChrome・Edgeで遊べます。Googleの3Dの街で飛ぶには、ご自身のGoogle Maps PlatformのAPIキー（Map Tiles APIを有効にしたもの）が必要です。キーはお使いのブラウザの中にだけ保存されます。</p>
+          <p class="work-note">地図データ：Google、国土交通省 Project PLATEAU。</p>
+        </div>
         <div class="work">
           <h3>🌐 自己紹介ページ（このページ）</h3>
           <p>Claude Codeを使って、スキルシートの内容をもとに作成。HTMLとCSSで作った1ページのサイト。</p>
