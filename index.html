@@ -407,7 +407,7 @@
             <li>Angular 22</li><li>TypeScript</li><li>Signals</li><li>Java 17</li><li>Spring Boot 4</li><li>Spring Security</li><li>REST API</li><li>JUnit</li><li>Vitest</li><li>Docker</li><li>多言語対応</li><li>レスポンシブ</li><li>Claude Code</li>
           </ul>
           <p class="work-point"><b>工夫した点：</b>一括取得ではなく、画面ごとに必要なデータだけを返すAPIを設計（カードを押すと詳細APIを呼ぶ）。状態を変える処理はバックエンドに集約し、画面とタイマーが同時に操作しても壊れないよう排他制御を実装。登録・更新・削除はPOST・PUT・DELETEで分け、入力エラーは400、IPの重複や印刷中の削除は409と、HTTPステータスを使い分け。画面の文言は日英の辞書にまとめ、訳し忘れがあるとビルドエラーになる仕組みにした。</p>
-          <p class="work-point"><b>Angularを選んだ理由：</b>①業務で約5年使っており、AIが書いたコードを自分が責任を持ってレビューできるから（AIと開発するほど、レビューする人が得意な技術を選ぶことが品質に直結すると考えた）。②画面・処理・依存性の注入など書き方の型がはっきりしていて、AIが書くコードの形がそろいやすく、レビューもしやすいから。③TypeScriptの厳しい型チェック、フォーム、HTTP通信などが最初からそろっていて、業務の管理画面に向いているから。</p>
+          <p class="work-point"><b>Angularを選んだ理由：</b>①業務で約5年使っており、AIが書いたコードを自分が責任を持ってレビューできるから（AIと開発するほど、レビューする人が得意な技術を選ぶことが品質に直結すると考えた）。②TypeScriptの厳しい型チェック、フォーム、HTTP通信などが最初からそろっていて、業務の管理画面に向いているから。</p>
           <p class="work-point"><b>品質：</b>自動テスト103件（バックエンド76件、フロント27件）を、GitHub Actionsでpushのたびに自動で実行。不具合の修正や機能追加では、先にテストを書いて失敗を確認してから実装（テスト駆動）。開発ルールはCLAUDE.mdにまとめ、Claude Codeが規約に沿って開発できるようにした。ログイン画面のデモ用パスワードの案内も、画面にパスワードを書かずサーバーの設定から渡す形にして、セキュリティの決まりを守った。</p>
           <div class="work-links">
             <a class="primary" href="https://printer-management-app.onrender.com/" target="_blank" rel="noopener">▶ アプリを開く</a>
