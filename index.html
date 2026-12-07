@@ -172,7 +172,8 @@
 
   /* AI駆動開発での工夫 */
   .ai-lead { font-weight: bold; }
-  .ai-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+  .ai-points { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 560px) { .ai-points { grid-template-columns: 1fr; } }
   .ai-point { border-radius: 12px; padding: 16px 18px; background: #f8fafc; border: 1px solid var(--line); }
   .ai-point .num {
     display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
