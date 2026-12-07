@@ -58,9 +58,10 @@
     <div style="flex:1"><label for="lat">緯度</label><input id="lat" inputmode="decimal" placeholder="例 35.6586"></div>
     <div style="flex:1"><label for="lon">経度</label><input id="lon" inputmode="decimal" placeholder="例 139.7454"></div>
   </div>
-  <label for="key">Google Maps Platform の API キー（Map Tiles API を有効にしたもの）</label>
-  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="ここに貼り付け">
-  <p style="font-size:12px;opacity:.7;margin-top:0">キーはこのパソコンのブラウザ内にだけ保存されます。</p>
+  <p style="font-size:13px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(255,200,80,.15);border:1px solid rgba(255,200,80,.4)">期間限定：いまは<b>APIキーなしで</b> Google の3Dの街を飛べます（作者のキーを共用しています）。無料枠がある間だけの公開で、使い切ると街が表示されなくなることがあります。そのときは、ご自身のキーを入れるか、PLATEAU でお試しください。</p>
+  <label for="key">Google Maps Platform の API キー（任意・Map Tiles API を有効にしたもの）</label>
+  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="空欄のままで飛べます（共用キーを使います）">
+  <p style="font-size:12px;opacity:.7;margin-top:0">ご自身のキーを入れた場合、キーはこのパソコンのブラウザ内にだけ保存されます。</p>
   <div class="qrow">画質 <button class="qb" data-q="0">低</button><button class="qb" data-q="1">中</button><button class="qb" data-q="2">高</button></div>
   <div class="qrow">解像度 <button class="qb" data-r="0.5">50%</button><button class="qb" data-r="0.7">70%</button><button class="qb" data-r="1">100%</button></div>
   <div class="qrow">映像効果 <button class="qb" data-fx="1">ドローン映像風</button><button class="qb" data-fx="0">なし</button></div>
@@ -83,7 +84,7 @@
   <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2c3a50">
     <div class="qrow" style="flex-wrap:wrap">動画の画質 <button class="qb" data-vr="1080">1080p</button><button class="qb" data-vr="1440">1440p</button><button class="qb" data-vr="2160">4K</button></div>
     <div class="qrow" style="flex-wrap:wrap">ルート <button class="qb" data-route="auto">おまかせ</button><button class="qb" data-route="rec">記録したルート</button></div>
-    <p style="font-size:12px;opacity:.7;margin:0">1コマずつ、街のいちばん細かいデータを読み込み終えてから描くので、時間はかかりますが最高画質になります（60fps・MP4）。</p>
+    <p style="font-size:12px;opacity:.7;margin:0">1コマずつ、街のいちばん細かいデータを読み込み終えてから描くので、時間はかかりますが最高画質になります（60fps・MP4）。共用キーで書き出すときは 1080p までです。</p>
   </div>
   <p id="msg"></p>
 </div></div>
@@ -267,7 +268,13 @@ function startTiles(kind, key, loc) {
       m.dispose();
     });
   });
-  tiles.addEventListener('load-error', e => { msg.textContent = '読み込みエラー: ' + (e.error?.message || e.url || '不明'); });
+  tiles.addEventListener('load-error', e => {
+    const denied = /\b(400|401|403|429)\b/.test(String(e.error?.message || e.error || '')); // キーの拒否・使いすぎ
+    msg.textContent = kind === 'google' && usingShared && denied
+      ? '共用キーの無料枠を使い切ったため、Google の3Dの街を読み込めませんでした。ご自身の API キーを入れるか、「キーなしで試す（PLATEAU）」で遊んでください。'
+      : '読み込みエラー: ' + (e.error?.message || e.url || '不明');
+    if (kind === 'google' && usingShared && denied && playing) pause();
+  });
   scene.add(tiles.group);
   applyQuality();
 }
@@ -363,10 +370,17 @@ function play() {
   try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
 }
 function pause() { playing = false; dragging = false; menu.style.display = 'flex'; if (document.pointerLockElement) document.exitPointerLock(); }
+// 期間限定の共用キー（作者のもの。無料枠がある間だけ。Map Tiles API だけに制限してある）
+const SHARED_KEY = 'AIzaSyAxLHnh-UmQn8Iude239hoXJRCmFRjMcdo';
+let usingShared = false;
+function getKey() {
+  const own = keyInput.value.trim();
+  usingShared = !own;
+  if (own) try { localStorage.setItem('sjr-key', own); } catch (_) {}
+  return own || SHARED_KEY;
+}
 document.getElementById('go').onclick = () => {
-  const key = keyInput.value.trim();
-  if (!key) { msg.textContent = 'API キーを入力してください。'; keyInput.focus(); return; }
-  try { localStorage.setItem('sjr-key', key); } catch (_) {}
+  const key = getKey();
   msg.textContent = '';
   const loc = currentLoc(); if (!loc) return;
   if (placeKey !== 'google:' + loc.lat + ',' + loc.lon) startTiles('google', key, loc);
@@ -540,16 +554,15 @@ async function waitTiles(maxMs) {
 
 async function exportVideo() {
   if (typeof VideoEncoder === 'undefined') { msg.textContent = 'このブラウザは動画の書き出しに対応していません。Chrome か Edge の最新版で開いてください。'; return; }
-  const key = keyInput.value.trim();
-  const loc = key ? currentLoc() : LOCS.shinjuku;
+  const key = getKey();
+  const loc = currentLoc();
   if (!loc) return;
-  const kind = key ? 'google' : 'plateau';
-  if (!key) { LOC = 'shinjuku'; showLoc(); }
-  if (key) try { localStorage.setItem('sjr-key', key); } catch (_) {}
+  const kind = 'google';
   if (ROUTE === 'rec' && track.length <= 30) { msg.textContent = '記録したルートがありません。飛んでいる間に R で記録するか、ルートを「おまかせ」にしてください。'; return; }
   if (placeKey !== kind + ':' + loc.lat + ',' + loc.lon) startTiles(kind, key, loc);
 
-  const H = VRES, W = Math.round(H * 16 / 9 / 2) * 2, FPS = 60;
+  // 共用キーのときは、無料枠を使いすぎないように 1080p まで
+  const H = usingShared ? Math.min(VRES, 1080) : VRES, W = Math.round(H * 16 / 9 / 2) * 2, FPS = 60;
   exporting = true; cancelExport = false; playing = false;
   menu.style.display = 'none'; expEl.style.display = 'flex';
   document.body.classList.add('clean');
