@@ -170,6 +170,17 @@
   .work-links a:hover { opacity: .85; }
   .work .work-note { font-size: 12px; margin-top: 8px; }
 
+  /* AI駆動開発での工夫 */
+  .ai-lead { font-weight: bold; }
+  .ai-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+  .ai-point { border-radius: 12px; padding: 16px 18px; background: #f8fafc; border: 1px solid var(--line); }
+  .ai-point .num {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(120deg, var(--blue), var(--cyan)); color: #fff; font-size: 13px; font-weight: bold;
+  }
+  .ai-point h3 { display: inline; margin: 0 0 0 8px; font-size: 15px; }
+  .ai-point p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+
   footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 36px; }
 
   @media (max-width: 560px) {
@@ -240,6 +251,29 @@
     </section>
 
     <section>
+      <h2>AI駆動開発での工夫（自動化と品質の両立）</h2>
+      <p class="ai-lead">AIに任せる部分と、人が決めて確かめる部分を分けて、開発の速さと品質を両立させています。</p>
+      <div class="ai-points">
+        <div class="ai-point">
+          <span class="num">1</span><h3>決めるのは人</h3>
+          <p>何を作るか・仕様・設計の方針は自分で決め、言葉にしてAIに渡します。開発のルール（書き方・禁止事項・テストの書き方・セキュリティの決まり）はCLAUDE.mdにまとめ、毎回同じ基準で作らせています。</p>
+        </div>
+        <div class="ai-point">
+          <span class="num">2</span><h3>品質は「先にテスト」で守る</h3>
+          <p>機能追加や不具合の修正では、先にテストを書いて失敗することを確かめてから、AIに実装させます（テスト駆動）。AIが書いたコードの正しさを、人の目だけでなくテストで判定できます。</p>
+        </div>
+        <div class="ai-point">
+          <span class="num">3</span><h3>間違いは仕組みで止める</h3>
+          <p>GitHub Actionsで、pushのたびにテストとビルドを自動で実行。画面の文言の訳し忘れはビルドエラーになり、公開用のDockerイメージもテストが1件でも失敗したら作られません。人が見落としやすいところを仕組みで検出しています。</p>
+        </div>
+        <div class="ai-point">
+          <span class="num">4</span><h3>最後は自分で触る</h3>
+          <p>実機・ブラウザ（PC・スマホの大きさ）で操作し、使いにくさや見た目は自分で判断して直します。自動テストで守れない「使いやすさ」は、人が責任を持ちます。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
       <h2>スキル</h2>
       <div class="skill-group">
         <h3>AIと進める開発</h3>
@@ -279,6 +313,7 @@
           <li>Docker</li>
           <li>Git / GitHub</li>
           <li>Vitest / Playwright</li>
+          <li>GitHub Actions</li>
           <li>MQL</li>
           <li>VBA</li>
         </ul>
@@ -371,12 +406,14 @@
             <li>Angular 22</li><li>TypeScript</li><li>Signals</li><li>Java 17</li><li>Spring Boot 4</li><li>Spring Security</li><li>REST API</li><li>JUnit</li><li>Vitest</li><li>Docker</li><li>多言語対応</li><li>レスポンシブ</li><li>Claude Code</li>
           </ul>
           <p class="work-point"><b>工夫した点：</b>一括取得ではなく、画面ごとに必要なデータだけを返すAPIを設計（カードを押すと詳細APIを呼ぶ）。状態を変える処理はバックエンドに集約し、画面とタイマーが同時に操作しても壊れないよう排他制御を実装。登録・更新・削除はPOST・PUT・DELETEで分け、入力エラーは400、IPの重複や印刷中の削除は409と、HTTPステータスを使い分け。画面の文言は日英の辞書にまとめ、訳し忘れがあるとビルドエラーになる仕組みにした。</p>
-          <p class="work-point"><b>品質：</b>自動テスト98件（バックエンド74件、フロント24件）。不具合の修正や機能追加では、先にテストを書いて失敗を確認してから実装（テスト駆動）。開発ルールはCLAUDE.mdにまとめ、Claude Codeが規約に沿って開発できるようにした。</p>
+          <p class="work-point"><b>Angularを選んだ理由：</b>①業務で約5年使っており、AIが書いたコードを自分が責任を持ってレビューできるから（AIと開発するほど、レビューする人が得意な技術を選ぶことが品質に直結すると考えた）。②画面・処理・依存性の注入など書き方の型がはっきりしていて、AIが書くコードの形がそろいやすく、レビューもしやすいから。③TypeScriptの厳しい型チェック、フォーム、HTTP通信などが最初からそろっていて、業務の管理画面に向いているから。</p>
+          <p class="work-point"><b>品質：</b>自動テスト103件（バックエンド76件、フロント27件）を、GitHub Actionsでpushのたびに自動で実行。不具合の修正や機能追加では、先にテストを書いて失敗を確認してから実装（テスト駆動）。開発ルールはCLAUDE.mdにまとめ、Claude Codeが規約に沿って開発できるようにした。ログイン画面のデモ用パスワードの案内も、画面にパスワードを書かずサーバーの設定から渡す形にして、セキュリティの決まりを守った。</p>
           <div class="work-links">
             <a class="primary" href="https://printer-management-app.onrender.com/" target="_blank" rel="noopener">▶ アプリを開く</a>
             <a class="secondary" href="https://github.com/k-claude-art/printer-management-app" target="_blank" rel="noopener">GitHub でコードを見る</a>
+            <a class="secondary" href="https://github.com/k-claude-art/printer-management-app/actions" target="_blank" rel="noopener">自動テストの結果</a>
           </div>
-          <p class="work-note"><b>ログインのパスワード：123</b>（デモ用です。画面ではパスワードだけを入力します）</p>
+          <p class="work-note"><b>ログインのパスワード：123</b>（デモ用です。ログイン画面にも表示しています）</p>
           <p class="work-note">※ 無料のサーバーのため、しばらく使われていないと最初の表示に30秒〜1分ほどかかります。</p>
         </div>
         <div class="work featured">
