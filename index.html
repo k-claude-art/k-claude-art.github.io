@@ -182,6 +182,8 @@
   .ai-point h3 { display: inline; margin: 0 0 0 8px; font-size: 15px; }
   .ai-point p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 
+  .work-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 14px 0 4px; border-radius: 10px; background: #0f172a; }
+
   footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 36px; }
 
   @media (max-width: 560px) {
@@ -420,15 +422,20 @@
         <div class="work featured">
           <h3>🏙 空撮フライト（本物の街を3Dで飛ぶブラウザゲーム）</h3>
           <p>本物の街の3Dデータの上を、ドローンのように自由に飛び回るブラウザゲーム。新宿・沖縄（那覇）・ニューヨーク、または緯度・経度を入れた好きな場所を飛べる。Googleの写真から作られた3Dの街（Photorealistic 3D Tiles）と、国土交通省のPLATEAU（新宿区の3D都市モデル）に対応し、APIキーがなくてもPLATEAUで新宿を試せる。ビルにぶつかる当たり判定、ルートの記録と再生、ドローン映像風の画面効果（速さに応じたブレ・色の調整）、画質の切り替えを備える。さらに「自動で動画を作る」ボタンで、決めたルートを飛ぶ空撮動画を最大4K・60fpsのMP4に書き出せる。</p>
+          <video class="work-video" controls muted playsinline preload="none" poster="shinjuku-flight/flight-poster.jpg" aria-label="西新宿の高層ビルの間をすり抜ける空撮動画（4K）">
+            <source src="https://github.com/k-claude-art/k-claude-art.github.io/releases/download/shinjuku-flight-video/shinjuku-flight-4k.mp4" type="video/mp4">
+          </video>
+          <p class="work-note">▲ ゲームの「自動で動画を作る」機能で書き出した空撮動画（4K・60fps・57秒・約570MB）。西新宿の高層ビルの間を、建物の高さから計算したルートですり抜けます。4Kのため、回線やPCによっては再生が始まるまで時間がかかったり、カクついたりします。</p>
           <ul class="work-tags">
             <li>Three.js</li><li>WebGL</li><li>3D Tiles</li><li>Google Map Tiles API</li><li>PLATEAU</li><li>GLSL</li><li>WebCodecs</li><li>MP4</li><li>JavaScript</li><li>Claude Code</li>
           </ul>
           <p class="work-point"><b>工夫した点：</b>動画の書き出しは画面の録画ではなく、1コマごとに「その景色に必要ないちばん細かい街のデータ」を読み込み終えてから描き、WebCodecsでH.264に変換してMP4にまとめる。PCが遅くてもカクつかず、ぼやけたコマも入らない。高層ビルの間をすり抜けるルートは、3Dデータから街の建物の高さを8m間隔で測って地図にし、ビルから一定の距離を保つ道筋を経路探索（A*）で計算して作った。写真の色をそのまま出すための描き方の調整や、遠くの街がチラつかないための設定も行った。</p>
           <div class="work-links">
             <a class="primary" href="shinjuku-flight/" target="_blank" rel="noopener">▶ 飛んでみる</a>
+            <a class="secondary" href="https://github.com/k-claude-art/k-claude-art.github.io/releases/download/shinjuku-flight-video/shinjuku-flight-4k.mp4" download>4K動画をダウンロード（約570MB）</a>
           </div>
           <p class="work-note">※ PCのChrome・Edgeで遊べます。期間限定で、APIキーなしでもGoogleの3Dの街を飛べます（無料枠がある間だけ。使い切ったあとは、ご自身のGoogle Maps PlatformのAPIキーを入れるか、PLATEAUの新宿で遊べます）。</p>
-          <p class="work-note">地図データ：Google、国土交通省 Project PLATEAU。</p>
+          <p class="work-note">地図データ：Google（動画は Google、Airbus、Data SIO, NOAA, U.S. Navy, NGA, GEBCO）、国土交通省 Project PLATEAU。</p>
         </div>
         <div class="work">
           <h3>🌐 自己紹介ページ（このページ）</h3>
